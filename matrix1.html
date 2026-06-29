@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Square Matrix Suite</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        h2, h3, h4 {
+            text-align: center;
+        }
+        .controls {
+            margin-bottom: 20px;
+            text-align: center;
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 6px;
+        }
+        input[type="number"] {
+            width: 60px;
+            padding: 6px;
+            margin: 5px;
+            text-align: center;
+        }
+        .matrices-wrapper {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .matrix-box {
+            text-align: center;
+        }
+        .matrix-grid {
+            display: grid;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        .action-buttons {
+            text-align: center;
+            margin: 20px 0;
+        }
+        button {
+            padding: 8px 15px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button.secondary {
+            background-color: #28a745;
+        }
+        button.secondary:hover {
+            background-color: #218838;
+        }
+        .error {
+            color: red;
+            font-weight: bold;
+            text-align: center;
+            margin: 10px 0;
+        }
+        .result-container {
+            margin-top: 25px;
+            border-top: 2px dashed #ccc;
+            padding-top: 20px;
+        }
+        .result-grid-box {
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Square Matrix Calculator Suite</h2>
+    
+    <div class="controls">
+        <label for="matrixSize">Matrix Size (N x N): </label>
+        <input type="number" id="matrixSize" min="2" max="5" value="3">
+        <button onclick="generateGrids()">Generate Grids</button>
+    </div>
+
+    <div class="matrices-wrapper">
+        <div class="matrix-box">
+            <h4>Matrix A</h4>
+            <div id="matrixAContainer" class="matrix-grid"></div>
+        </div>
+        <div class="matrix-box" id="matrixBBox">
+            <h4>Matrix B (For Add / Multiply)</h4>
+            <div id="matrixBContainer" class="matrix-grid"></div>
+        </div>
+    </div>
+
+    <div class="action-buttons" id="actions">
+        <button onclick="calculateInverse()">Inverse (A)</button>
+        <button onclick="calculateDeterminant()">Determinant (A)</button>
+        <button onclick="calculateTranspose()">Transpose (A)</button>
+        <button class="secondary" onclick="calculateAddition()">A + B</button>
+        <button class="secondary" onclick="calculateMultiplication()">A × B</button>
+    </div>
+
+    <div class="result-container">
+        <div id="errorMessage" class="error"></div>
+        <div id="resultOutput"></div>
+    </div>
+</div>
+
+<script>
+    // Automatically generate the grid layout when the page finishes loading
+    window.onload = function() {
+        generateGrids();
+    };
+
+    function clearOutputs() {
+        document.getElementById('errorMessage').innerText = "";
+        document.getElementById('resultOutput').innerHTML = "";
+    }
+
+    function generateGrids() {
+        clearOutputs();
+        const size = parseInt(document.getElementById('matrixSize').value);
+        if (isNaN(size) || size < 2 || size > 5) {
+            document.getElementById('errorMessage').innerText = "Please choose a matrix size between 2 and 5.";
+            return;
+        }
+
+        setupGrid('matrixAContainer', 'A', size);
+        setupGrid('matrixBContainer', 'B', size);
+        
+        document.getElementById('matrixBBox').style.display = "block";
+        document.getElementById('actions').style.display = "block";
+    }
+
+    function setupGrid(containerId, matrixLetter, size) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = "";
+        // Dynamically configure CSS grid tracking based on row size choice
+        container.style.gridTemplateColumns = `repeat(${size}, 60px)`;
+
+        for (let i = 0; i < size; i++) {
+            for (let j = 0; j < size; j++) {
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.id = `cell_${matrixLetter}_${i}_${j}`;
+                // Prefill with safe random single digits to make testing easy
+                input.value = Math.floor(Math.random() * 10); 
+                container.appendChild(input);
+            }
+        }
+    }
+
+    function getMatrixValues(matrixLetter, size) {
+        let matrix = [];
+        for (let i = 0; i < size; i++) {
+            matrix[i] = [];
+            for (let j = 0; j < size; j++) {
+                const element = document.getElementById(`cell_${matrixLetter}_${i}_${j}`);
+                const val = parseFloat(element.value);
+                if (isNaN(val)) {
+                    document.getElementById('errorMessage').innerText = `Please complete all inputs in Matrix ${matrixLetter}.`;
+                    return null;
+                }
+                matrix[i][j] = val;
+            }
+        }
+        return matrix;
+    }
+
+    function displayMatrixResult(resultMatrix, size, title) {
+        let html = `<h3>${title}</h3><div class="result-grid-box"><div class="matrix-grid" style="grid-template-columns: repeat(${size}, 70px);">`;
+        for (let i = 0; i < size; i++) {
+            for (let j = 0; j < size; j++) {
+                let val = resultMatrix[i][j];
+                // Smoothly handles trailing float digits
+                let displayVal = Number.isInteger(val) ? val : Number(val.toFixed(4));
+                html += `<input type="text" value="${displayVal}" disabled style="width:65px; padding:6px; text-align:center; margin:2px;">`;
+            }
+        }
+        html += `</div></div>`;
+        document.getElementById('resultOutput').innerHTML = html;
+    }
+
+    // --- 1. INVERSE (A) via Row Reduction (Gaussian Elimination) ---
+    function calculateInverse() {
+        clearOutputs();
+        const size = parseInt(document.getElementById('matrixSize').value);
+        let matrix = getMatrixValues('A', size);
+        if (!matrix) return;
+
+        // Formulate identity target companion matrix
+        let identity = [];
+        for (let i = 0; i < size; i++) {
+            identity[i] = [];
+            for (let j = 0; j < size; j++) {
+                identity[i][j] = (i === j) ? 1 : 0;
+            }
+        }
+
+        // Gaussian Elimination Algorithm
+        for (let i = 0; i < size; i++) {
+            let pivotRow = i;
+            for (let r = i + 1; r < size; r++) {
+                if (Math.abs(matrix[r][i]) > Math.abs(matrix[pivotRow][i])) pivotRow = r;
+            }
+            
+            if (pivotRow !== i) {
+                let tM = matrix[i]; matrix[i] = matrix[pivotRow]; matrix[pivotRow] = tM;
+                let tI = identity[i]; identity[i] = identity[pivotRow]; identity[pivotRow] = tI;
+            }
+
+            // Detect singular matrices (Determinant = 0)
+            if (Math.abs(matrix[i][i]) < 1e-9) {
+                document.getElementById('errorMessage').innerText = "Matrix is singular (det = 0) and lacks an Inverse.";
+                return;
+            }
+
+            let pivotVal = matrix[i][i];
+            for (let j = 0; j < size; j++) {
+                matrix[i][j] /= pivotVal;
+                identity[i][j] /= pivotVal;
+            }
+
+            for (let r = 0; r < size; r++) {
+                if (r !== i) {
+                    let factor = matrix[r][i];
+                    for (let j = 0; j < size; j++) {
+                        matrix[r][j] -= factor * matrix[i][j];
+                        identity[r][j] -= factor * identity[i][j];
+                    }
+                }
+            }
+        }
+        displayMatrixResult(identity, size, "Inverse Matrix (A⁻¹)");
+    }
+
+    // --- 2. DETERMINANT (A) ---
+    function calculateDeterminant() {
+        clearOutputs();
+        const size = parseInt(document.getElementById('matrixSize').value);
+        let matrix = getMatrixValues('A', size);
+        if (!matrix) return;
+
+        function computeDet(m) {
+            if (m.length === 1) return m[0][0];
+            if (m.length === 2) return (m[0][0] * m[1][1]) - (m[0][1] * m[1][0]);
+            
+            let det = 0;
+            for (let j = 0; j < m.length; j++) {
+                let subMatrix = m.slice(1).map(row => row.filter((_, colIndex) => colIndex !== j));
+                det += Math.pow(-1, j) * m[0][j] * computeDet(subMatrix);
+            }
+            return det;
+        }
+
+        let result = computeDet(matrix);
+        document.getElementById('resultOutput').innerHTML = `<h3>Determinant of A</h3><p style="text-align:center; font-size: 18px; font-weight:bold;">det(A) = ${Number(result.toFixed(4))}</p>`;
+    }
+
+    // --- 3. TRANSPOSE (A) ---
+    function calculateTranspose() {
+        clearOutputs();
+        const size = parseInt(document.getElementById('matrixSize').value);
+        let matrix = getMatrixValues('A', size);
+        if (!matrix) return;
+
+        let result = [];
+        for (let i = 0; i < size; i++) {
+            result[i] = [];
+            for (let j = 0; j < size; j++) {
+                result[i][j] = matrix[j][i];
+            }
+        }
+        displayMatrixResult(result, size, "Transpose Matrix (Aᵀ)");
+    }
+
+    // --- 4. ADDITION (A + B) ---
+    function calculateAddition() {
+        clearOutputs();
+        const size = parseInt(document.getElementById('matrixSize').value);
+        let matrixA = getMatrixValues('A', size);
+        let matrixB = getMatrixValues('B', size);
+        if (!matrixA || !matrixB) return;
+
+        let result = [];
+        for (let i = 0; i < size; i++) {
+            result[i] = [];
+            for (let j = 0; j < size; j++) {
+                result[i][j] = matrixA[i][j] + matrixB[i][j];
+            }
+        }
+        displayMatrixResult(result, size, "Addition Result (A + B)");
+    }
+
+    // --- 5. MULTIPLICATION (A × B) ---
+    function calculateMultiplication() {
+        clearOutputs();
+        const size = parseInt(document.getElementById('matrixSize').value);
+        let matrixA = getMatrixValues('A', size);
+        let matrixB = getMatrixValues('B', size);
+        if (!matrixA || !matrixB) return;
+
+        let result = [];
+        for (let i = 0; i < size; i++) {
+            result[i] = [];
+            for (let j = 0; j < size; j++) {
+                let sum = 0;
+                for (let k = 0; k < size; k++) {
+                    sum += matrixA[i][k] * matrixB[k][j];
+                }
+                result[i][j] = sum;
+            }
+        }
+        displayMatrixResult(result, size, "Multiplication Result (A × B)");
+    }
+</script>
+</body>
+</html>
